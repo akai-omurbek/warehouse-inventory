@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse Promo Inventory</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a1a;background:#fff;padding:24px}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.subtitle{color:#666;font-size:13px;margin-bottom:20px}
+.header-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.meta-field label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#888;display:block;margin-bottom:4px}
+.meta-field input{width:100%;border:1px solid #e0e0e0;border-radius:6px;padding:7px 10px;font-size:13px}
+.meta-field input:focus{outline:none;border-color:#888}
+.tabs{display:flex;margin-bottom:20px;border-bottom:1px solid #e8e8e8}
+.tab{padding:8px 18px;font-size:13px;cursor:pointer;border:none;background:none;color:#888;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:#1a1a1a;border-bottom-color:#1a1a1a;font-weight:500}
+.tab:hover:not(.active){color:#444}
+.summary-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:#f7f7f5;border-radius:8px;padding:12px}
+.stat-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.stat-value{font-size:22px;font-weight:600;margin-top:2px}
+.controls{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.controls input[type="text"]{border:1px solid #e0e0e0;border-radius:6px;padding:7px 10px;font-size:13px;width:200px}
+.controls input[type="text"]:focus{outline:none;border-color:#888}
+select{border:1px solid #e0e0e0;border-radius:6px;padding:7px 10px;font-size:13px;background:#fff;cursor:pointer}
+select:focus{outline:none;border-color:#888}
+.btn{padding:7px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid #e0e0e0;background:#fff}
+.btn:hover:not(:disabled){background:#f5f5f5}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover:not(:disabled){background:#333}
+.btn-accent{background:#1a4fa0;color:#fff;border-color:#1a4fa0}
+.btn-accent:hover:not(:disabled){background:#163d80}
+.btn-green{background:#0f6e3a;color:#fff;border-color:#0f6e3a}
+.btn-green:hover:not(:disabled){background:#0a5029}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-danger{color:#cc2200;border-color:#f5c6c6}
+.btn-danger:hover{background:#fff5f5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#888;font-weight:500;padding:8px 10px;border-bottom:1px solid #e8e8e8;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.badge-clothing{background:#e8f0fc;color:#1a4fa0}
+.badge-promo{background:#e8f7ef;color:#0f6e3a}
+.badge-gifts{background:#fdf0e8;color:#a04a10}
+.badge-other{background:#f0f0f0;color:#555}
+.cond-new{color:#0f6e3a;font-weight:500}
+.cond-good{color:#6b7c00;font-weight:500}
+.cond-fair{color:#a04a10;font-weight:500}
+.qty-low{color:#cc2200;font-weight:600}
+.empty-state{text-align:center;padding:48px 0;color:#999}
+.empty-state p{margin-top:8px;font-size:13px}
+.row-num{color:#bbb;font-size:12px;text-align:center;width:30px}
+.footer{margin-top:20px;display:flex;gap:10px;justify-content:flex-end}
+.loader{position:fixed;inset:0;background:rgba(255,255,255,.93);z-index:500;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.spinner{width:28px;height:28px;border:3px solid #e0e0e0;border-top-color:#1a1a1a;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sync{font-size:12px;color:#aaa}
+.sync.err{color:#cc2200}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:540px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-field.full{grid-column:1/-1}
+.form-field label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#888}
+.form-field input,.form-field select,.form-field textarea{border:1px solid #e0e0e0;border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:#888}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.ret-dept{background:#f0f0f0;color:#444;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;display:inline-block}
+.section{display:none}
+.section.active{display:block}
+.info-box{background:#f0f6ff;border-left:3px solid #1a4fa0;border-radius:0 6px 6px 0;padding:10px 14px;font-size:13px;color:#1a4fa0;margin-bottom:16px}
+.label-options{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#f7f7f5;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px}
+.label-options label{display:flex;align-items:center;gap:6px;cursor:pointer;color:#444}
+.label-item-list{border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;margin-bottom:16px}
+.label-item-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:.5px solid #f0f0f0;font-size:13px}
+.label-item-row:last-child{border-bottom:none}
+.label-item-row:hover{background:#fafafa}
+.label-item-row input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:#1a4fa0}
+.label-item-info{flex:1}
+.label-item-name{font-weight:500}
+.label-item-sub{font-size:12px;color:#888}
+.viewer-overlay{display:none;position:fixed;inset:0;z-index:200;flex-direction:column}
+.viewer-overlay.open{display:flex}
+.viewer-toolbar{background:#3c3c3c;color:#e8e8e8;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.viewer-toolbar span{font-size:13px;color:#ccc}
+.viewer-scroll{flex:1;overflow-y:auto;background:#606060;padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.viewer-page{background:#fff;width:min(720px,96%);padding:28px 24px;border-radius:2px;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.viewer-grid{display:grid;gap:14px}
+.viewer-grid.cols2{grid-template-columns:1fr 1fr}
+.viewer-grid.cols1{grid-template-columns:1fr}
+.label-card{border:1px solid #ccc;border-radius:6px;padding:11px;display:flex;gap:10px;align-items:flex-start;background:#fff}
+.label-card.large{flex-direction:column}
+.label-qr{flex-shrink:0}
+.label-body{flex:1;min-width:0}
+.label-name{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;word-break:break-word}
+.label-cat-pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:20px;font-weight:500;margin-bottom:5px}
+.label-row{font-size:11px;color:#555;margin-bottom:2px}
+.label-divider{border:none;border-top:1px solid #eee;margin:5px 0}
+.label-unit-name{font-size:10px;color:#aaa}
+.viewer-header{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e8e8e8}
+.viewer-header h3{font-size:14px;font-weight:600}
+.viewer-header p{font-size:11px;color:#999;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div id="loader" class="loader">
+  <div class="spinner"></div>
+  <p style="font-size:13px;color:#888" id="loader-msg">Loading from Google Sheets…</p>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+  <div><h1>Warehouse Promo Inventory</h1><p class="subtitle">Track and manage all promotional items in your shared warehouse space.</p></div>
+  <div class="sync" id="sync"></div>
+</div>
+
+<div class="header-meta">
+  <div class="meta-field"><label>Unit / Department</label><input type="text" id="unit-name" placeholder="e.g. Marketing Unit" oninput="saveMeta()"/></div>
+  <div class="meta-field"><label>Responsible Person</label><input type="text" id="responsible" placeholder="Your name" oninput="saveMeta()"/></div>
+  <div class="meta-field"><label>Last Updated</label><input type="text" id="last-updated" placeholder="e.g. May 2026" oninput="saveMeta()"/></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('inventory')">📦 Inventory</button>
+  <button class="tab" onclick="switchTab('retrievals')">📋 Retrieval Log</button>
+  <button class="tab" onclick="switchTab('labels')">🏷 Labels</button>
+</div>
+
+<!-- INVENTORY -->
+<div id="tab-inventory" class="section active">
+  <div class="summary-bar">
+    <div class="stat"><div class="stat-label">Total items</div><div class="stat-value" id="stat-total">—</div></div>
+    <div class="stat"><div class="stat-label">Total units</div><div class="stat-value" id="stat-units">—</div></div>
+    <div class="stat"><div class="stat-label">Categories</div><div class="stat-value" id="stat-cats">—</div></div>
+    <div class="stat"><div class="stat-label">Retrievals</div><div class="stat-value" id="stat-rets">—</div></div>
+  </div>
+  <div class="controls">
+    <input type="text" id="search-box" placeholder="🔍  Search items..." oninput="renderInventory()"/>
+    <select id="filter-cat" onchange="renderInventory()">
+      <option value="">All categories</option>
+      <option>Clothing</option><option>Small Promo</option><option>Gifts</option><option>Other</option>
+    </select>
+    <select id="filter-cond" onchange="renderInventory()">
+      <option value="">All conditions</option><option>New</option><option>Good</option><option>Fair</option>
+    </select>
+    <div style="flex:1"></div>
+    <button class="btn btn-accent" onclick="openRetrievalModal()">↑ Log retrieval</button>
+    <button class="btn btn-primary" onclick="openItemModal()">+ Add item</button>
+  </div>
+  <div style="overflow-x:auto;border:1px solid #e8e8e8;border-radius:8px">
+    <table>
+      <thead><tr>
+        <th style="width:36px">#</th><th>Item name</th><th>Category</th><th>Description</th>
+        <th style="width:65px">Qty</th><th style="width:60px">Unit</th><th style="width:75px">Condition</th>
+        <th>Location</th><th>Date received</th><th>Notes</th><th style="width:60px"></th>
+      </tr></thead>
+      <tbody id="inv-body"></tbody>
+    </table>
+    <div class="empty-state" id="inv-empty" style="display:none">
+      <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#ccc" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zM16 3H8l-2 4h12l-2-4z"/></svg>
+      <p>No items yet. Click <strong>+ Add item</strong> to get started.</p>
+    </div>
+  </div>
+  <div class="footer"><button class="btn" onclick="exportCSV()">↓ Export CSV</button></div>
+</div>
+
+<!-- RETRIEVAL LOG -->
+<div id="tab-retrievals" class="section">
+  <div class="info-box">Items taken out are logged here and quantities are automatically deducted from inventory.</div>
+  <div class="controls">
+    <input type="text" id="ret-search" placeholder="🔍  Search log..." oninput="renderRetrievals()"/>
+    <select id="ret-filter-dept" onchange="renderRetrievals()"><option value="">All departments</option></select>
+    <div style="flex:1"></div>
+    <button class="btn btn-accent" onclick="openRetrievalModal()">↑ Log retrieval</button>
+  </div>
+  <div style="overflow-x:auto;border:1px solid #e8e8e8;border-radius:8px">
+    <table>
+      <thead><tr>
+        <th style="width:36px">#</th><th>Date</th><th>Item</th><th>Category</th>
+        <th style="width:55px">Qty</th><th style="width:60px">Unit</th><th>Department / Requester</th><th>Purpose / Notes</th><th style="width:50px"></th>
+      </tr></thead>
+      <tbody id="ret-body"></tbody>
+    </table>
+    <div class="empty-state" id="ret-empty" style="display:none"><p>No retrievals logged yet.</p></div>
+  </div>
+  <div class="footer"><button class="btn" onclick="exportRetrievalsCSV()">↓ Export CSV</button></div>
+</div>
+
+<!-- LABELS -->
+<div id="tab-labels" class="section">
+  <div class="info-box">Select items to generate labels with QR codes. Opens a document viewer — scroll, zoom, or screenshot as needed.</div>
+  <div class="label-options">
+    <span style="font-weight:500;color:#1a1a1a">Size:</span>
+    <label><input type="radio" name="lsize" value="small" checked> Small (2-up)</label>
+    <label><input type="radio" name="lsize" value="large"> Large (1-up)</label>
+    <span style="margin-left:10px;font-weight:500;color:#1a1a1a">Show:</span>
+    <label><input type="checkbox" id="opt-qr" checked> QR code</label>
+    <label><input type="checkbox" id="opt-qty" checked> Quantity</label>
+    <label><input type="checkbox" id="opt-date"> Date received</label>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+    <label style="font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px">
+      <input type="checkbox" id="select-all" onchange="toggleSelectAll(this.checked)" style="width:16px;height:16px;accent-color:#1a4fa0"> Select all
+    </label>
+    <span style="font-size:13px;color:#888" id="sel-count">0 items selected</span>
+    <div style="flex:1"></div>
+    <button class="btn btn-green" onclick="generateLabels()">👁 Preview labels</button>
+  </div>
+  <div class="label-item-list" id="labels-item-list">
+    <div class="empty-state" style="padding:32px 0"><p>No items in inventory yet.</p></div>
+  </div>
+</div>
+
+<!-- Add/Edit Item Modal -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <h2 id="item-modal-title">Add new item</h2>
+    <div class="form-grid">
+      <div class="form-field full"><label>Item name *</label><input type="text" id="f-name" placeholder="e.g. Branded T-shirt (L)"/></div>
+      <div class="form-field"><label>Category *</label>
+        <select id="f-cat"><option value="">Select…</option><option>Clothing</option><option>Small Promo</option><option>Gifts</option><option>Other</option></select>
+      </div>
+      <div class="form-field"><label>Condition</label>
+        <select id="f-cond"><option>New</option><option>Good</option><option>Fair</option></select>
+      </div>
+      <div class="form-field"><label>Quantity *</label><input type="number" id="f-qty" min="0" placeholder="0"/></div>
+      <div class="form-field"><label>Unit</label>
+        <select id="f-unit"><option>pcs</option><option>boxes</option><option>sets</option><option>packs</option><option>pairs</option></select>
+      </div>
+      <div class="form-field"><label>Storage location</label><input type="text" id="f-loc" placeholder="e.g. Shelf A3, Bin 2"/></div>
+      <div class="form-field"><label>Date received</label><input type="text" id="f-received" placeholder="e.g. 15 May 2026"/></div>
+      <div class="form-field full"><label>Description</label><input type="text" id="f-desc" placeholder="Color, size, brand, event, etc."/></div>
+      <div class="form-field full"><label>Notes</label><textarea id="f-notes" rows="2" style="resize:vertical" placeholder="Any additional remarks…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeItemModal()">Cancel</button>
+      <button class="btn btn-primary" id="save-item-btn" onclick="saveItem()">Save item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Retrieval Modal -->
+<div class="modal-overlay" id="ret-modal">
+  <div class="modal">
+    <h2>Log retrieval</h2>
+    <div class="form-grid">
+      <div class="form-field full"><label>Item *</label>
+        <select id="r-item" onchange="updateRetUnit()"><option value="">Select item…</option></select>
+      </div>
+      <div class="form-field"><label>Quantity taken *</label><input type="number" id="r-qty" min="1" placeholder="e.g. 10"/></div>
+      <div class="form-field"><label>Unit</label><input type="text" id="r-unit" readonly style="background:#f7f7f5;color:#888"/></div>
+      <div class="form-field"><label>Date of retrieval *</label><input type="text" id="r-date" placeholder="e.g. 28 May 2026"/></div>
+      <div class="form-field"><label>Department / Requester *</label><input type="text" id="r-dept" placeholder="e.g. HR Department"/></div>
+      <div class="form-field full"><label>Purpose / Notes</label><textarea id="r-notes" rows="2" style="resize:vertical" placeholder="e.g. Q2 onboarding event"></textarea></div>
+      <div class="form-field full" id="r-stock-info" style="display:none">
+        <div style="font-size:12px;color:#888">Current stock: <strong id="r-stock-val"></strong></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeRetModal()">Cancel</button>
+      <button class="btn btn-accent" id="save-ret-btn" onclick="saveRetrieval()">Log retrieval</button>
+    </div>
+  </div>
+</div>
+
+<!-- Label Viewer -->
+<div class="viewer-overlay" id="label-viewer">
+  <div class="viewer-toolbar">
+    <strong>🏷 Label Preview</strong>
+    <span id="viewer-meta"></span>
+    <div style="flex:1"></div>
+    <span style="font-size:12px;color:#888;margin-right:12px">Scroll to see all · use browser zoom to resize</span>
+    <button class="btn btn-primary" onclick="closeViewer()" style="padding:5px 14px">✕ Close</button>
+  </div>
+  <div class="viewer-scroll" id="viewer-scroll"></div>
+</div>
+
+<script>
+/* ---- CONFIG: update this URL if you ever redeploy the Apps Script ---- */
+const API = 'https://script.google.com/macros/s/AKfycbxcaYkviMYNWdiEfSYdWh9VmVZpnyXEDGk6uNru75oQFO_Ydja6GoFM5WahZuZHE80DXQ/exec';
+
+async function apiCall(action, sheet, payload = null) {
+  const p = new URLSearchParams({ action, sheet });
+  if (payload) p.set('payload', JSON.stringify(payload));
+  const res = await fetch(`${API}?${p}`);
+  if (!res.ok) throw new Error('Network error ' + res.status);
+  const data = await res.json();
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+let items = [], retrievals = [], editId = null;
+
+function showLoader(msg) { document.getElementById('loader-msg').textContent = msg||'Please wait…'; document.getElementById('loader').style.display='flex'; }
+function hideLoader() { document.getElementById('loader').style.display='none'; }
+function setSync(msg, err) { const el=document.getElementById('sync'); el.textContent=msg; el.className='sync'+(err?' err':''); }
+function stamp() { setSync('Synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})); }
+
+function loadMeta() {
+  try { const m=JSON.parse(localStorage.getItem('wh_meta')||'{}'); document.getElementById('unit-name').value=m.unit||''; document.getElementById('responsible').value=m.resp||''; document.getElementById('last-updated').value=m.date||''; } catch(e) {}
+}
+function saveMeta() {
+  try { localStorage.setItem('wh_meta',JSON.stringify({unit:document.getElementById('unit-name').value,resp:document.getElementById('responsible').value,date:document.getElementById('last-updated').value})); } catch(e) {}
+}
+
+async function loadData() {
+  showLoader('Loading from Google Sheets…');
+  try {
+    const [inv, ret] = await Promise.all([apiCall('getAll','Inventory'), apiCall('getAll','Retrievals')]);
+    items = (inv||[]).map(r=>({...r, qty:parseInt(r.qty)||0}));
+    retrievals = (ret||[]).map(r=>({...r, qty:parseInt(r.qty)||0}));
+    stamp();
+  } catch(e) {
+    setSync('⚠ Could not load — check connection', true);
+    alert('Could not connect to Google Sheets.\n\nMake sure you are online and the Apps Script is deployed correctly.');
+  }
+  hideLoader();
+  renderInventory(); renderRetrievals(); renderLabelsList(); updateStats();
+}
+
+function catBadge(cat) { const m={'Clothing':'badge-clothing','Small Promo':'badge-promo','Gifts':'badge-gifts','Other':'badge-other'}; return`<span class="badge ${m[cat]||'badge-other'}">${cat||'—'}</span>`; }
+function condClass(c) { return c==='New'?'cond-new':c==='Good'?'cond-good':'cond-fair'; }
+function catPillStyle(cat) { const m={'Clothing':'background:#e8f0fc;color:#1a4fa0','Small Promo':'background:#e8f7ef;color:#0f6e3a','Gifts':'background:#fdf0e8;color:#a04a10','Other':'background:#f0f0f0;color:#555'}; return m[cat]||m['Other']; }
+
+function switchTab(t) {
+  ['inventory','retrievals','labels'].forEach((n,i)=>{ document.querySelectorAll('.tab')[i].classList.toggle('active',n===t); document.getElementById('tab-'+n).classList.toggle('active',n===t); });
+  if(t==='labels') renderLabelsList();
+}
+
+function renderInventory() {
+  const s=document.getElementById('search-box').value.toLowerCase(), fC=document.getElementById('filter-cat').value, fN=document.getElementById('filter-cond').value;
+  const f=items.filter(i=>[i.name,i.cat,i.desc,i.loc,i.notes,i.received].join(' ').toLowerCase().includes(s)&&(!fC||i.cat===fC)&&(!fN||i.cond===fN));
+  const tb=document.getElementById('inv-body'), em=document.getElementById('inv-empty');
+  if(!f.length){tb.innerHTML='';em.style.display='block';return;} em.style.display='none';
+  tb.innerHTML=f.map((it,idx)=>`<tr>
+    <td class="row-num">${idx+1}</td>
+    <td><strong style="font-weight:500">${it.name||'—'}</strong></td>
+    <td>${catBadge(it.cat)}</td>
+    <td style="color:#555">${it.desc||'—'}</td>
+    <td class="${it.qty<=0?'qty-low':''}" style="font-weight:500">${it.qty}</td>
+    <td style="color:#888">${it.unit||'pcs'}</td>
+    <td class="${condClass(it.cond)}">${it.cond||'—'}</td>
+    <td style="color:#555">${it.loc||'—'}</td>
+    <td style="color:#888;white-space:nowrap">${it.received||'—'}</td>
+    <td style="color:#888;font-size:12px">${it.notes||''}</td>
+    <td>
+      <button class="btn btn-sm" onclick="openItemModal('${it.id}')" style="margin-right:4px">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteItem('${it.id}')">✕</button>
+    </td></tr>`).join('');
+}
+
+function renderRetrievals() {
+  const s=document.getElementById('ret-search').value.toLowerCase(), fD=document.getElementById('ret-filter-dept').value;
+  const f=retrievals.filter(r=>[r.itemName,r.dept,r.notes,r.date].join(' ').toLowerCase().includes(s)&&(!fD||r.dept===fD));
+  const depts=[...new Set(retrievals.map(r=>r.dept).filter(Boolean))].sort();
+  const sel=document.getElementById('ret-filter-dept'), cur=sel.value;
+  sel.innerHTML='<option value="">All departments</option>'+depts.map(d=>`<option ${d===cur?'selected':''}>${d}</option>`).join('');
+  const tb=document.getElementById('ret-body'), em=document.getElementById('ret-empty');
+  if(!f.length){tb.innerHTML='';em.style.display='block';return;} em.style.display='none';
+  tb.innerHTML=[...f].reverse().map((r,idx)=>`<tr>
+    <td class="row-num">${f.length-idx}</td>
+    <td style="white-space:nowrap;color:#555">${r.date||'—'}</td>
+    <td><strong style="font-weight:500">${r.itemName||'—'}</strong></td>
+    <td>${catBadge(r.itemCat)}</td>
+    <td style="font-weight:500">${r.qty}</td>
+    <td style="color:#888">${r.unit||'pcs'}</td>
+    <td><span class="ret-dept">${r.dept||'—'}</span></td>
+    <td style="color:#888;font-size:12px">${r.notes||''}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="deleteRetrieval('${r.id}')">✕</button></td></tr>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent=items.length;
+  document.getElementById('stat-units').textContent=items.reduce((s,i)=>s+(parseInt(i.qty)||0),0);
+  document.getElementById('stat-cats').textContent=new Set(items.map(i=>i.cat).filter(Boolean)).size;
+  document.getElementById('stat-rets').textContent=retrievals.length;
+}
+
+function openItemModal(id=null) {
+  editId=id; const it=id?items.find(i=>i.id===id):null;
+  document.getElementById('item-modal-title').textContent=id?'Edit item':'Add new item';
+  document.getElementById('f-name').value=it?.name||'';
+  document.getElementById('f-cat').value=it?.cat||'';
+  document.getElementById('f-cond').value=it?.cond||'New';
+  document.getElementById('f-qty').value=it?.qty??'';
+  document.getElementById('f-unit').value=it?.unit||'pcs';
+  document.getElementById('f-loc').value=it?.loc||'';
+  document.getElementById('f-received').value=it?.received||'';
+  document.getElementById('f-desc').value=it?.desc||'';
+  document.getElementById('f-notes').value=it?.notes||'';
+  document.getElementById('item-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('f-name').focus(),50);
+}
+function closeItemModal() { document.getElementById('item-modal').classList.remove('open'); editId=null; }
+
+async function saveItem() {
+  const name=document.getElementById('f-name').value.trim(), cat=document.getElementById('f-cat').value, qty=document.getElementById('f-qty').value;
+  if(!name||!cat||qty===''){alert('Please fill in item name, category, and quantity.');return;}
+  const data={id:editId||Date.now().toString(36),name,cat,cond:document.getElementById('f-cond').value,qty:parseInt(qty)||0,unit:document.getElementById('f-unit').value,loc:document.getElementById('f-loc').value.trim(),received:document.getElementById('f-received').value.trim(),desc:document.getElementById('f-desc').value.trim(),notes:document.getElementById('f-notes').value.trim()};
+  const btn=document.getElementById('save-item-btn'); btn.textContent='Saving…'; btn.disabled=true;
+  try {
+    if(editId){await apiCall('update','Inventory',data);const i=items.findIndex(x=>x.id===editId);if(i>-1)items[i]=data;}
+    else{await apiCall('add','Inventory',data);items.push(data);}
+    stamp(); renderInventory(); renderLabelsList(); updateStats(); closeItemModal();
+  } catch(e){alert('Save failed: '+e.message);}
+  btn.textContent='Save item'; btn.disabled=false;
+}
+
+async function deleteItem(id) {
+  if(!confirm('Remove this item from the inventory?'))return;
+  showLoader('Deleting…');
+  try{await apiCall('delete','Inventory',{id});items=items.filter(i=>i.id!==id);stamp();renderInventory();renderLabelsList();updateStats();}
+  catch(e){alert('Delete failed: '+e.message);}
+  hideLoader();
+}
+
+function openRetrievalModal() {
+  const sel=document.getElementById('r-item');
+  sel.innerHTML='<option value="">Select item…</option>'+items.filter(i=>i.qty>0).map(i=>`<option value="${i.id}">${i.name} (${i.qty} ${i.unit||'pcs'})</option>`).join('');
+  ['r-qty','r-date','r-dept','r-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('r-unit').value=''; document.getElementById('r-stock-info').style.display='none';
+  document.getElementById('ret-modal').classList.add('open');
+}
+function closeRetModal(){document.getElementById('ret-modal').classList.remove('open');}
+function updateRetUnit(){
+  const it=items.find(i=>i.id===document.getElementById('r-item').value);
+  document.getElementById('r-unit').value=it?.unit||'';
+  const info=document.getElementById('r-stock-info');
+  if(it){document.getElementById('r-stock-val').textContent=`${it.qty} ${it.unit||'pcs'}`;info.style.display='block';}else{info.style.display='none';}
+}
+
+async function saveRetrieval() {
+  const itemId=document.getElementById('r-item').value, qty=parseInt(document.getElementById('r-qty').value)||0, date=document.getElementById('r-date').value.trim(), dept=document.getElementById('r-dept').value.trim();
+  if(!itemId||!qty||!date||!dept){alert('Please fill in item, quantity, date, and department.');return;}
+  const it=items.find(i=>i.id===itemId);
+  if(!it)return;
+  if(qty>it.qty){alert(`Only ${it.qty} ${it.unit||'pcs'} available in stock.`);return;}
+  const btn=document.getElementById('save-ret-btn'); btn.textContent='Saving…'; btn.disabled=true;
+  const updated={...it,qty:it.qty-qty};
+  const ret={id:Date.now().toString(36),itemId,itemName:it.name,itemCat:it.cat,qty,unit:it.unit||'pcs',date,dept,notes:document.getElementById('r-notes').value.trim()};
+  try {
+    await apiCall('update','Inventory',updated);
+    await apiCall('add','Retrievals',ret);
+    const i=items.findIndex(x=>x.id===itemId); if(i>-1)items[i]=updated;
+    retrievals.push(ret);
+    stamp(); renderInventory(); renderRetrievals(); updateStats(); closeRetModal();
+  } catch(e){alert('Save failed: '+e.message);}
+  btn.textContent='Log retrieval'; btn.disabled=false;
+}
+
+async function deleteRetrieval(id){
+  if(!confirm('Delete this record?\nNote: quantity will NOT be added back to inventory.'))return;
+  showLoader('Deleting…');
+  try{await apiCall('delete','Retrievals',{id});retrievals=retrievals.filter(r=>r.id!==id);stamp();renderRetrievals();updateStats();}
+  catch(e){alert('Delete failed: '+e.message);}
+  hideLoader();
+}
+
+function renderLabelsList(){
+  const list=document.getElementById('labels-item-list');
+  if(!items.length){list.innerHTML='<div class="empty-state" style="padding:32px 0"><p>No items in inventory yet.</p></div>';return;}
+  list.innerHTML=items.map(it=>`
+    <div class="label-item-row">
+      <input type="checkbox" class="label-chk" data-id="${it.id}" onchange="updateSelCount()">
+      <div class="label-item-info">
+        <div class="label-item-name">${it.name||'Unnamed'}</div>
+        <div class="label-item-sub">${[it.cat,it.loc,it.qty?(it.qty+' '+(it.unit||'pcs')):null].filter(Boolean).join(' · ')}</div>
+      </div>
+    </div>`).join('');
+  updateSelCount();
+}
+function updateSelCount(){const n=document.querySelectorAll('.label-chk:checked').length;document.getElementById('sel-count').textContent=n+' item'+(n===1?'':'s')+' selected';document.getElementById('select-all').checked=n===items.length&&items.length>0;}
+function toggleSelectAll(v){document.querySelectorAll('.label-chk').forEach(c=>c.checked=v);updateSelCount();}
+
+function qrText(it){const unit=document.getElementById('unit-name').value;return[`ITEM: ${it.name}`,it.cat?`CAT: ${it.cat}`:'',it.loc?`LOC: ${it.loc}`:'',it.qty?`QTY: ${it.qty} ${it.unit||'pcs'}`:'',it.cond?`COND: ${it.cond}`:'',it.received?`RECD: ${it.received}`:'',unit?`UNIT: ${unit}`:''].filter(Boolean).join('\n');}
+
+async function generateLabels(){
+  const sel=[...document.querySelectorAll('.label-chk:checked')].map(c=>c.dataset.id);
+  if(!sel.length){alert('Please select at least one item.');return;}
+  const large=document.querySelector('input[name="lsize"]:checked').value==='large';
+  const showQr=document.getElementById('opt-qr').checked, showQty=document.getElementById('opt-qty').checked, showDate=document.getElementById('opt-date').checked;
+  const selItems=sel.map(id=>items.find(i=>i.id===id)).filter(Boolean);
+  const unit=document.getElementById('unit-name').value, resp=document.getElementById('responsible').value;
+  const qrUrls={};
+  if(showQr){for(const it of selItems){const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0;width:128px;height:128px';document.body.appendChild(tmp);await new Promise(res=>{new QRCode(tmp,{text:qrText(it),width:128,height:128,colorDark:'#1a1a1a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});setTimeout(()=>{const el=tmp.querySelector('canvas')||tmp.querySelector('img');if(el)qrUrls[it.id]=el.tagName==='CANVAS'?el.toDataURL():el.src;document.body.removeChild(tmp);res();},250);});}}
+  function labelCard(it){const qrSize=large?70:54;const qrImg=showQr&&qrUrls[it.id]?`<div class="label-qr"><img src="${qrUrls[it.id]}" width="${qrSize}" height="${qrSize}" alt="QR"></div>`:'';const pill=it.cat?`<span class="label-cat-pill" style="${catPillStyle(it.cat)}">${it.cat}</span>`:'';const body=`<div class="label-body"><div class="label-name" style="font-size:${large?'14px':'12px'}">${it.name||'—'}</div>${pill}${it.loc?`<div class="label-row">📍 ${it.loc}</div>`:''}${showQty&&it.qty!==undefined?`<div class="label-row">📦 ${it.qty} ${it.unit||'pcs'} · ${it.cond||''}</div>`:''}${showDate&&it.received?`<div class="label-row">📅 ${it.received}</div>`:''}${it.desc?`<div class="label-row" style="font-size:10px;color:#999">${it.desc}</div>`:''}${unit?`<hr class="label-divider"><div class="label-unit-name">${unit}</div>`:''}</div>`;return`<div class="label-card${large?' large':''}">${qrImg}${body}</div>`;}
+  const perPage=large?4:8, pages=[];
+  for(let i=0;i<selItems.length;i+=perPage)pages.push(selItems.slice(i,i+perPage));
+  const scroll=document.getElementById('viewer-scroll'); scroll.innerHTML='';
+  pages.forEach((pageItems,pi)=>{const pg=document.createElement('div');pg.className='viewer-page';if(pi===0){pg.innerHTML=`<div class="viewer-header"><h3>📦 ${unit||'Warehouse'} — Item Labels</h3><p>${resp?resp+' · ':''}${selItems.length} label${selItems.length===1?'':'s'} · Generated ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p></div>`;}const grid=document.createElement('div');grid.className=`viewer-grid ${large?'cols1':'cols2'}`;grid.innerHTML=pageItems.map(it=>labelCard(it)).join('');pg.appendChild(grid);if(pages.length>1){const pn=document.createElement('p');pn.style.cssText='text-align:center;font-size:11px;color:#ccc;margin-top:16px';pn.textContent=`Page ${pi+1} of ${pages.length}`;pg.appendChild(pn);}scroll.appendChild(pg);});
+  document.getElementById('viewer-meta').textContent=`${selItems.length} label${selItems.length===1?'':'s'} · ${pages.length} page${pages.length===1?'':'s'}`;
+  document.getElementById('label-viewer').classList.add('open'); scroll.scrollTop=0;
+}
+function closeViewer(){document.getElementById('label-viewer').classList.remove('open');}
+
+function dl(csv,fname){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fname;a.click();}
+function exportCSV(){const h=['#','Item Name','Category','Description','Qty','Unit','Condition','Location','Date Received','Notes'];const r=items.map((it,i)=>[i+1,it.name,it.cat,it.desc,it.qty,it.unit,it.cond,it.loc,it.received,it.notes].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','));dl([`"Unit: ${document.getElementById('unit-name').value}"`,'' ,h.join(','),...r].join('\n'),'inventory.csv');}
+function exportRetrievalsCSV(){const h=['#','Date','Item','Category','Qty','Unit','Department','Notes'];const r=retrievals.map((x,i)=>[i+1,x.date,x.itemName,x.itemCat,x.qty,x.unit,x.dept,x.notes].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','));dl([h.join(','),...r].join('\n'),'retrieval_log.csv');}
+
+['item-modal','ret-modal'].forEach(id=>{document.getElementById(id).addEventListener('click',e=>{if(e.target===document.getElementById(id))document.getElementById(id).classList.remove('open');});});
+
+loadMeta();
+loadData();
+</script>
+</body>
+</html>
